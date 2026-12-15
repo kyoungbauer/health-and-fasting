@@ -1,0 +1,21 @@
+services:
+  fasting:
+    # Built by GitHub Actions on every push to main. `docker compose up -d --build`
+    # builds locally from source instead.
+    image: ghcr.io/kyoungbauer/health-and-fasting:latest
+    build: .
+    container_name: fasting
+    restart: unless-stopped
+    env_file: .env
+    user: "${PUID:-1000}:${PGID:-1000}"
+    volumes:
+      - ./data:/data              # fasting.db + uploads/ (photos). Back this folder up.
+    # Bound to localhost only: Cloudflare Tunnel is the way in. If cloudflared runs as a
+    # container instead of on the host, remove "ports" and use the shared network below.
+    ports:
+      - "127.0.0.1:${APP_PORT:-8085}:5000"
+    # networks: [cloudflared]
+
+# networks:
+#   cloudflared:
+#     external: true              # the network your cloudflared container is on

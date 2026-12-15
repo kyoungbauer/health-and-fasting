@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Fasting</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="tabs" id="tabs">
+  <a href="#fast" data-view="fast"><span class="ico">◔</span>Fast</a>
+  <a href="#calendar" data-view="calendar"><span class="ico">▦</span>Calendar</a>
+  <a href="#weight" data-view="weight"><span class="ico">⚖</span>Weight</a>
+  <a href="#activity" data-view="activity"><span class="ico">↗</span>Activity</a>
+  <a href="#why" data-view="why"><span class="ico">♡</span>The Why</a>
+</nav>
+
+<main>
+  <!-- ======================= FAST ======================= -->
+  <section class="view" id="view-fast">
+    <div class="timer">
+      <div class="status" id="status">Not fasting</div>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-bg" cx="60" cy="60" r="54"/>
+          <circle class="ring-fg" id="ring" cx="60" cy="60" r="54"/>
+        </svg>
+        <div class="ring-text">
+          <div class="clock" id="clock">0:00:00</div>
+          <div class="days" id="days">&nbsp;</div>
+        </div>
+      </div>
+
+      <div class="milestones" id="milestones" hidden></div>
+
+      <div class="actions">
+        <button class="primary" id="btn-start">Start fast</button>
+        <button class="danger" id="btn-end" hidden>End fast</button>
+      </div>
+
+      <button class="disclosure" id="details-toggle" aria-expanded="false" aria-controls="details" hidden>
+        Details <span class="chev">▾</span>
+      </button>
+      <div class="details" id="details" hidden>
+        <dl class="facts">
+          <div><dt>Started</dt><dd id="f-start"></dd></div>
+          <div><dt>Goal</dt><dd id="f-goal"></dd></div>
+          <div><dt>To goal</dt><dd id="f-togo"></dd></div>
+          <div><dt>Goal reached</dt><dd id="f-goal-at"></dd></div>
+          <div class="wide"><dt>Planned first meal</dt><dd id="f-meal"></dd></div>
+        </dl>
+        <p class="fit" id="fit" hidden></p>
+        <button class="small" id="btn-edit">Edit fast</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= CALENDAR ======================= -->
+  <section class="view" id="view-calendar" hidden>
+    <div class="card">
+      <div class="row-head">
+        <button class="icon" id="cal-prev" aria-label="Previous month">‹</button>
+        <h2 id="cal-title"></h2>
+        <button class="icon" id="cal-next" aria-label="Next month">›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend">
+        <span><i class="sw met"></i>Goal met</span>
+        <span><i class="sw short"></i>Fasted</span>
+        <span><i class="sw band-sw"></i>Extended</span>
+        <span><i class="dot ev"></i>Event</span>
+        <span><i class="dot ex"></i>Activity</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <h2 id="day-title"></h2>
+        <button class="small" id="btn-add-event">+ Event</button>
+      </div>
+      <ul class="list" id="day-list"></ul>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <h2>Fasts</h2>
+        <div class="seg" id="fast-filter">
+          <button data-f="all" class="on">All</button><button data-f="daily">Daily</button><button data-f="extended">Extended</button>
+        </div>
+      </div>
+      <div class="muted small-text summary" id="fast-summary"></div>
+      <ul class="list" id="fast-list"></ul>
+      <button class="link more" id="fast-more" hidden>Show more</button>
+    </div>
+
+    <div class="card">
+      <div class="row-head"><h2>Upcoming</h2><span class="muted small-text" id="feed-note"></span></div>
+      <ul class="list" id="upcoming"></ul>
+    </div>
+  </section>
+
+  <!-- ======================= WEIGHT ======================= -->
+  <section class="view" id="view-weight" hidden>
+    <div class="card hero">
+      <div class="hero-num" id="w-latest">—</div>
+      <div class="muted" id="w-change">&nbsp;</div>
+      <button class="primary" id="btn-add-weight">Log weigh-in</button>
+    </div>
+    <div class="card">
+      <div class="row-head">
+        <h2>Trend</h2>
+        <div class="seg" id="w-range">
+          <button data-days="30">30d</button><button data-days="90" class="on">90d</button><button data-days="365">1y</button>
+        </div>
+      </div>
+      <div class="chart-key" id="w-key"></div>
+      <div class="chart" id="w-chart"></div>
+    </div>
+    <div class="card">
+      <h2>History</h2>
+      <ul class="list" id="w-list"></ul>
+      <button class="link more" id="w-more" hidden>Show more</button>
+    </div>
+  </section>
+
+  <!-- ======================= ACTIVITY ======================= -->
+  <section class="view" id="view-activity" hidden>
+    <div class="card hero">
+      <div class="stats" id="a-stats"></div>
+      <button class="primary" id="btn-add-activity">Log activity</button>
+    </div>
+    <div class="card">
+      <h2>Recent</h2>
+      <ul class="list" id="a-list"></ul>
+      <button class="link more" id="a-more" hidden>Show more</button>
+    </div>
+  </section>
+  <!-- ======================= THE WHY ======================= -->
+  <section class="view" id="view-why" hidden>
+    <div class="why-head">
+      <h1>The Why</h1>
+      <div class="actions">
+        <button class="small" id="btn-why-statement">+ Statement</button>
+        <button class="small" id="btn-why-photo">+ Photo</button>
+        <button class="small" id="btn-why-goal">+ Goal</button>
+      </div>
+    </div>
+    <div id="why-statements" class="statements"></div>
+    <div id="why-photos" class="photos"></div>
+    <div class="card" id="why-goals-card">
+      <h2>Goals</h2>
+      <ul class="list goals" id="why-goals"></ul>
+    </div>
+    <p class="muted why-empty" id="why-empty" hidden>
+      Add the reasons you're doing this: a sentence in your own words, photos of the people and
+      moments it's for, and the goals you're working toward.
+    </p>
+  </section>
+</main>
+
+<!-- ======================= Photo viewer ======================= -->
+<dialog id="photo-dlg" class="photo-dlg">
+  <img id="photo-img" alt="">
+  <p id="photo-cap"></p>
+  <div class="actions">
+    <button class="danger small" id="photo-delete">Delete</button>
+    <span class="spacer"></span>
+    <button class="small" id="photo-edit">Edit caption</button>
+    <button class="small" id="photo-close">Close</button>
+  </div>
+</dialog>
+
+<!-- ======================= Fast start/edit dialog ======================= -->
+<dialog id="dlg">
+  <form method="dialog" id="dlg-form">
+    <h2 id="dlg-title">Start fast</h2>
+    <label>Started
+      <input type="datetime-local" id="in-start" required>
+      <small>Defaults to now. Backdate it if you forgot to tap start.</small>
+    </label>
+    <label id="lbl-end" hidden>Ended
+      <input type="datetime-local" id="in-end">
+    </label>
+    <label>Goal (hours)
+      <div class="chips" id="goal-chips">
+        <button type="button" data-h="13">13</button>
+        <button type="button" data-h="16">16</button>
+        <button type="button" data-h="18">18</button>
+        <button type="button" data-h="20">20</button>
+        <button type="button" data-h="24">24</button>
+        <button type="button" data-h="36">36</button>
+      </div>
+      <input type="number" id="in-goal" min="1" max="240" step="0.5" required>
+    </label>
+    <label>Planned first meal <span class="opt">(optional)</span>
+      <div class="chips" id="meal-chips"></div>
+      <input type="datetime-local" id="in-meal">
+    </label>
+    <label>Note <span class="opt">(optional)</span>
+      <input type="text" id="in-note" maxlength="200">
+    </label>
+    <p class="err" id="dlg-err"></p>
+    <div class="actions">
+      <button type="button" class="danger" id="dlg-delete" hidden>Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="dlg-cancel">Cancel</button>
+      <button class="primary" id="dlg-ok">Start</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ======================= Generic form dialog ======================= -->
+<dialog id="form-dlg">
+  <form method="dialog" id="form-dlg-form">
+    <h2 id="form-dlg-title"></h2>
+    <div id="form-dlg-fields"></div>
+    <p class="err" id="form-dlg-err"></p>
+    <div class="actions">
+      <button type="button" class="danger" id="form-dlg-delete" hidden>Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="form-dlg-cancel">Cancel</button>
+      <button class="primary" id="form-dlg-ok">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/fast.js') }}"></script>
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/weight.js') }}"></script>
+<script src="{{ url_for('static', filename='js/activity.js') }}"></script>
+<script src="{{ url_for('static', filename='js/why.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
