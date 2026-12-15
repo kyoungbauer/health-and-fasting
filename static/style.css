@@ -256,9 +256,9 @@ button.icon { padding: 4px 12px; min-height: 36px; font-size: 1.2rem; line-heigh
 .chart .empty { color: var(--muted); padding: 40px 0; text-align: center; }
 
 /* ---------- the why ---------- */
-.why-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.why-head h1 { font-size: 1.4rem; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
-.why-head .actions { justify-content: flex-end; gap: 6px; }
+.view-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.view-head h1 { font-size: 1.4rem; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+.view-head .actions { justify-content: flex-end; gap: 6px; }
 .why-empty { text-align: center; padding: 24px 12px; line-height: 1.6; }
 .statements { display: grid; gap: 12px; }
 .statements:empty, .photos:empty { display: none; }
@@ -319,4 +319,9 @@ dialog .actions { margin-top: 14px; }
 .chips:empty { display: none; }
 .chips button { padding: 6px 12px; min-height: 34px; font-size: 0.85rem; }
 .chips button.on { background: var(--accent-soft); border-color: var(--accent); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two label { margin: 4px 0; }
+.ok { color: var(--done); margin: 0; font-size: 0.85rem; }
+.ok:empty { display: none; }
+code { font-size: 0.85em; }
 .err { color: var(--danger); min-height: 1.2em; margin: 4px 0 0; font-size: 0.85rem; }

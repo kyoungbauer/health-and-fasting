@@ -1,19 +1,35 @@
 # Health & Fasting
 
-A small Flask app for timing fasts, logging weigh-ins and activity, and seeing it
-all on a calendar alongside your upcoming events. Dark mode and responsive: it works on
-phone, tablet and desktop.
+A Flask + PostgreSQL app for timing fasts, logging weigh-ins and activity, and seeing it
+all on a calendar alongside your upcoming events, with emailed PDF reports. Dark mode and
+responsive: it works on phone, tablet and desktop.
 
-## Run
+Production runs in Docker behind Cloudflare Tunnel + Access: see **[DEPLOY.md](DEPLOY.md)**.
+
+## Run locally
 
 ```bash
+# PostgreSQL (Podman or Docker)
+podman run -d --name fasting-pg -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=fasting -e POSTGRES_PASSWORD=fasting -e POSTGRES_DB=fasting postgres:17-alpine
+
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env     # optional: Google Calendar feed, units
-python app.py            # http://localhost:5000 (also reachable from your LAN on :5000)
+cp .env.example .env     # optional: Google Calendar feed, SMTP, units
+python app.py            # http://localhost:5000
 ```
 
-Data lives in `fasting.db` (SQLite). Override with `FASTING_DB=/path/to/file.db`.
+`DATABASE_URL` defaults to `postgresql://fasting:fasting@localhost:5432/fasting`.
+Photos go to `./uploads` (`UPLOAD_DIR`).
+
+## Tests
+
+```bash
+podman exec fasting-pg psql -U fasting -c "CREATE DATABASE fasting_test"
+pytest -q
+```
+
+Tests **empty** their database, so they only run against a database whose name ends in `_test`.
 
 ## Screens
 
@@ -23,6 +39,9 @@ Data lives in `fasting.db` (SQLite). Override with `FASTING_DB=/path/to/file.db`
   to see everything logged on it. **Upcoming** lists the next events.
 - **Weight**: latest weigh-in, 7- and 30-day change, trend chart, history.
 - **Activity**: walks and workouts, with a rolling 7-day summary.
+- **Report** (Calendar tab): a PDF for 7, 30 or 90 days, this month, last month, or a
+  custom range. It covers fasting stats and a fast log, weight change with the trend chart,
+  activity, and goals. Download it, or email it to an address in `REPORT_TO`.
 - **The Why**: personal statements, photos and goals (with an optional target date and
   an achieved checkbox). Photos are downscaled to JPEG in the browser, then stored in
   `uploads/`, which git ignores. Override with `UPLOAD_DIR`.
@@ -66,6 +85,8 @@ local events from the Calendar tab.
 | GET/POST | `/api/exercises` | `{kind, ts?, duration_min?, distance?, note?, source?}` |
 | PATCH/DELETE | `/api/exercises/<id>` | |
 | GET | `/api/events?start=YYYY-MM-DD&end=YYYY-MM-DD` | Local and Google events |
+| GET | `/api/report.pdf?start=&end=&tz=` | PDF report (dates inclusive, IANA timezone) |
+| POST | `/api/report/email` | `{start, end, tz, to}` (`to` must be in `REPORT_TO`) |
 | POST | `/api/events` | `{title, start, all_day?}` (`start` is a date when `all_day`) |
 | DELETE | `/api/events/<id>` | Local events only |
 

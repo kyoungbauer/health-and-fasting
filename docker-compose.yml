@@ -7,15 +7,32 @@ services:
     container_name: fasting
     restart: unless-stopped
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql://fasting:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/fasting
     user: "${PUID:-1000}:${PGID:-1000}"
     volumes:
-      - ./data:/data              # fasting.db + uploads/ (photos). Back this folder up.
+      - ./data/uploads:/data/uploads   # photos for The Why. Back this folder up.
+    depends_on:
+      db:
+        condition: service_healthy
     # Bound to localhost only: Cloudflare Tunnel is the way in. If cloudflared runs as a
-    # container instead of on the host, remove "ports" and use the shared network below.
+    # container instead of on the host, remove "ports" and add it to a shared network.
     ports:
       - "127.0.0.1:${APP_PORT:-8085}:5000"
-    # networks: [cloudflared]
 
-# networks:
-#   cloudflared:
-#     external: true              # the network your cloudflared container is on
+  db:
+    image: postgres:17-alpine
+    container_name: fasting-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fasting
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: fasting
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fasting -d fasting"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # No ports: only the app container talks to the database.

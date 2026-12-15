@@ -38,6 +38,7 @@ function tick() {
   Weight.bind();
   Activity.bind();
   Why.bind();
+  Report.bind();
   addEventListener("hashchange", route);
   route();
 
