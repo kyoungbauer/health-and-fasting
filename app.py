@@ -19,6 +19,7 @@ from flask.json.provider import DefaultJSONProvider
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
+import overview
 import report
 
 load_dotenv()
@@ -134,6 +135,16 @@ CREATE TABLE IF NOT EXISTS events (
     start_date  date,                          -- all-day events
     CHECK ((all_day AND start_date IS NOT NULL) OR (NOT all_day AND start_ts IS NOT NULL))
 );
+
+-- Manual order within each kind of Why item (added after the first release).
+ALTER TABLE why_items ADD COLUMN IF NOT EXISTS position integer;
+-- Items without a position go after the ordered ones, newest first (the old display order).
+UPDATE why_items w SET position = n.pos
+FROM (SELECT id,
+             COALESCE((SELECT max(position) FROM why_items m WHERE m.kind = x.kind), 0)
+             + row_number() OVER (PARTITION BY kind ORDER BY created_ts DESC, id DESC) AS pos
+      FROM why_items x WHERE position IS NULL) n
+WHERE w.id = n.id;
 """
 
 pool = ConnectionPool(
@@ -535,7 +546,23 @@ def _why_fields(data):
 
 @app.get("/api/why")
 def why_list():
-    return jsonify(q("SELECT * FROM why_items ORDER BY created_ts DESC, id DESC"))
+    return jsonify(q("SELECT * FROM why_items ORDER BY position, id"))
+
+
+@app.put("/api/why/order")
+def why_order():
+    """Set the order of one section: {"ids": [...]} with the first item first."""
+    ids = (request.get_json(silent=True) or {}).get("ids")
+    if (not isinstance(ids, list) or not ids or len(set(ids)) != len(ids)
+            or not all(type(i) is int for i in ids)):
+        return bad("ids must be a list of distinct item ids")
+    with pool.connection() as conn, conn.transaction():
+        kinds = conn.execute("SELECT DISTINCT kind FROM why_items WHERE id = ANY(%s)", (ids,)).fetchall()
+        if len(kinds) != 1:
+            return bad("ids must be items of one kind")
+        for pos, item_id in enumerate(ids, 1):
+            conn.execute("UPDATE why_items SET position = %s WHERE id = %s", (pos, item_id))
+    return why_list()
 
 
 @app.post("/api/why")
@@ -563,6 +590,9 @@ def why_create():
     if kind != "photo" and not fields.get("title"):
         return bad("Text is required.")
     fields.update(kind=kind, image=image)
+    # New items go to the end of their section.
+    fields["position"] = q("SELECT COALESCE(max(position), 0) + 1 AS p FROM why_items WHERE kind = %s",
+                           (kind,), one=True)["p"]
     return jsonify(insert("why_items", fields)), 201
 
 
@@ -596,6 +626,24 @@ def uploads(name):
     return send_from_directory(UPLOAD_DIR, name, max_age=86400 * 30)
 
 
+# --------------------------------------------------------------------- overview
+@app.get("/api/overview")
+def overview_get():
+    """Points and stats for this week/month/year vs the same point in the previous one.
+    Reads every row: fine at one person's scale (a few thousand rows a decade)."""
+    period = request.args.get("period", "week")
+    if period not in overview.PERIODS:
+        return bad("period must be week, month or year")
+    tz = report.zone(request.args.get("tz"))
+    return jsonify(overview.build(
+        period,
+        q("SELECT start_utc, end_utc, goal_hours FROM fasts"),
+        q("SELECT ts, weight FROM weights"),
+        q("SELECT ts, duration_min, distance FROM exercises"),
+        now_utc(), tz,
+    ) | {"weight_unit": WEIGHT_UNIT, "distance_unit": DISTANCE_UNIT})
+
+
 # ----------------------------------------------------------------------- report
 def _report_args(data):
     """Period (inclusive local dates) and timezone for a report request."""
@@ -621,8 +669,9 @@ def _build_report(start, end, tz):
         "weights": q("SELECT * FROM weights WHERE ts >= %s AND ts < %s ORDER BY ts", (lo, hi)),
         "weight_before": q("SELECT * FROM weights WHERE ts < %s ORDER BY ts DESC LIMIT 1", (lo,), one=True),
         "exercises": q("SELECT * FROM exercises WHERE ts >= %s AND ts < %s ORDER BY ts", (lo, hi)),
-        "goals": q("SELECT * FROM why_items WHERE kind = 'goal' ORDER BY done, target_date NULLS LAST, id"),
-        "statement": q("SELECT title, body FROM why_items WHERE kind = 'statement' ORDER BY created_ts LIMIT 1",
+        "goals": q("SELECT * FROM why_items WHERE kind = 'goal' ORDER BY done, position, id"),
+        # The statement you put first.
+        "statement": q("SELECT title, body FROM why_items WHERE kind = 'statement' ORDER BY position, id LIMIT 1",
                        one=True),
     }
     return report.build_pdf(data, start, end, tz, now=now_utc(), weight_unit=WEIGHT_UNIT,

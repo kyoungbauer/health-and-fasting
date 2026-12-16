@@ -296,6 +296,39 @@ button.icon { padding: 4px 12px; min-height: 36px; font-size: 1.2rem; line-heigh
 .photo-dlg p { margin: 10px 4px 0; font-size: 1rem; }
 .photo-dlg .actions { margin-top: 10px; }
 
+/* arrange mode */
+button.small.on { background: var(--accent-soft); border-color: var(--accent); }
+.arrange-hint { margin: -4px 0 0; }
+.arrange { display: flex; gap: 6px; }
+.arrange button { min-height: 36px; min-width: 44px; padding: 0 10px; font-size: 0.85rem; }
+.arrange button:disabled { opacity: .3; cursor: default; }
+.arranging .statement, .arranging .photo, .arranging .goals li { cursor: default; }
+.statement .arrange { justify-content: flex-end; margin-top: 12px; }
+.photo-wrap { display: grid; gap: 6px; }
+.photo-wrap .arrange { justify-content: center; }
+.goals li.goal.arr { grid-template-columns: auto 1fr auto; }
+.goals li.goal.arr .arrange { grid-column: 3; grid-row: 1 / span 2; }
+
+/* ---------- overview ---------- */
+.ov-label { color: var(--faint); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .06em; }
+.ov-delta { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.ov-delta.good { color: var(--done); }
+.ov-points { text-align: center; display: grid; gap: 4px; justify-items: center; }
+.ov-split { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+.ov-split span { display: inline-flex; align-items: center; gap: 6px; }
+.ov-split b { color: var(--text); font-variant-numeric: tabular-nums; }
+.ov-level { width: 100%; max-width: 420px; margin-top: 14px; display: grid; gap: 6px; text-align: left; }
+.ov-level-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; }
+.meter { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.tiles { display: grid; gap: 12px; }
+@media (min-width: 820px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 3px; }
+.tile-v { font-size: 1.8rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tile-v small { font-size: 0.95rem; color: var(--muted); font-weight: 500; margin-left: 2px; }
+.ov-rules-toggle { margin: 0; padding: 0; min-height: 28px; }
+.ov-rules { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
+
 /* ---------- dialogs ---------- */
 dialog {
   border: 1px solid var(--line); border-radius: var(--radius);

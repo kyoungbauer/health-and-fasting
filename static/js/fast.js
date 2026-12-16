@@ -45,8 +45,13 @@ const Fast = (() => {
     const ext = isExtended(f);
     $("clock").textContent = hms(elapsed);
     $("days").textContent = `${days(elapsed)} days`;
-    $("status").textContent = (ext ? `Day ${Math.floor(elapsed / DAY) + 1} · ` : "") +
-      (met ? "Goal reached" : ext ? "Extended" : "Fasting");
+    // Extended fasts count days from the start time (not midnight): "Day 2 of 3" from 24h to 48h.
+    const dayN = Math.floor(elapsed / DAY) + 1;
+    const goalDays = Math.ceil(f.goal_hours / 24);
+    $("status").textContent = ext
+      ? (met ? `Day ${dayN} · Goal reached` : `Day ${dayN} of ${goalDays} · Extended fast`)
+      : (met ? "Goal reached" : "Fasting");
+    $("status").title = ext ? "Days count in 24-hour blocks from when this fast started." : "";
     $("status").className = "status " + (met ? "met" : "on");
     renderMilestones(ext ? f.goal_hours : null, elapsed);
     ring.style.strokeDashoffset = RING_C * (1 - Math.min(1, elapsed / goalMs));

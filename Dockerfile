@@ -12,7 +12,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py report.py ./
+COPY app.py overview.py report.py ./
 COPY scripts/ scripts/
 COPY templates/ templates/
 COPY static/ static/

@@ -35,6 +35,10 @@ Tests **empty** their database, so they only run against a database whose name e
 
 - **Fast**: the running counter (h:m:s, with decimal days underneath) and a goal ring.
   Tap **Details** to see the goal, the time left to it, and the planned first meal.
+- **Overview**: points and key numbers (hours fasted, weight change, activity time) for
+  this week, month or year. Each is compared with the same point in the previous period:
+  Tuesday evening against last Tuesday evening, not against all of last week. Also shows
+  your level, all-time points and fasting streak. Tap **How points work** for the rules.
 - **Calendar**: fasted days (green = goal met), event dots, activity dots. Tap a day
   to see everything logged on it. **Upcoming** lists the next events.
 - **Weight**: latest weigh-in, 7- and 30-day change, trend chart, history.
@@ -44,7 +48,8 @@ Tests **empty** their database, so they only run against a database whose name e
   activity, and goals. Download it, or email it to an address in `REPORT_TO`.
 - **The Why**: personal statements, photos and goals (with an optional target date and
   an achieved checkbox). Photos are downscaled to JPEG in the browser, then stored in
-  `uploads/`, which git ignores. Override with `UPLOAD_DIR`.
+  `uploads/`, which git ignores. Override with `UPLOAD_DIR`. Tap **Arrange** to put each
+  section in your own order; the first statement is the one the PDF report quotes.
 
 The weight chart shows each weigh-in, plus a faint dashed least-squares **trend** line
 over the selected range, with its rate in lb/wk.
@@ -61,7 +66,16 @@ over the selected range, with its rate in lb/wk.
   - Daily fasts fill the calendar day they **ended**.
   - Extended fasts draw a band across every day they cover. The fast in progress is
     solid up to today and dashed out to its goal.
-  - During an extended fast, the counter shows "Day N" and a row of milestones.
+  - During an extended fast, the counter shows "Day N of M" and a row of milestones.
+    Days are 24-hour blocks from the start time, not calendar days: a 72-hour fast that
+    starts at 8 PM is on Day 2 of 3 from 8 PM the next evening.
+- **Points** (in `overview.py`):
+  - 1 per hour of a completed fast, counted on the day it ends, +10 if it met its goal.
+  - 5 per day with a weigh-in.
+  - 1 per 5 minutes of activity (5 if no duration is logged).
+  - Every 500 points is a level.
+  - The **streak** counts consecutive days with a fast that ended that day, or a whole day
+    inside a longer fast. It stays alive until the end of today.
   - The Fasts list (Calendar tab) shows each fast as a bar scaled to the longest one,
     with a tick at its goal. It can be filtered to daily or extended fasts.
 
@@ -85,6 +99,8 @@ local events from the Calendar tab.
 | GET/POST | `/api/exercises` | `{kind, ts?, duration_min?, distance?, note?, source?}` |
 | PATCH/DELETE | `/api/exercises/<id>` | |
 | GET | `/api/events?start=YYYY-MM-DD&end=YYYY-MM-DD` | Local and Google events |
+| GET | `/api/overview?period=week\|month\|year&tz=` | Points and stats vs the same point last period |
+| PUT | `/api/why/order` | `{ids: [...]}`: one section's items, first first |
 | GET | `/api/report.pdf?start=&end=&tz=` | PDF report (dates inclusive, IANA timezone) |
 | POST | `/api/report/email` | `{start, end, tz, to}` (`to` must be in `REPORT_TO`) |
 | POST | `/api/events` | `{title, start, all_day?}` (`start` is a date when `all_day`) |
