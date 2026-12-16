@@ -4,6 +4,7 @@
 const Why = (() => {
   let items = [];
   let viewing = null;
+  let arranging = false;
 
   async function load() {
     items = await api("GET", "/api/why");
@@ -43,13 +44,57 @@ const Why = (() => {
     return `by ${date} · ${-left} day${left === -1 ? "" : "s"} past`;
   }
 
+  // ---------------------------------------------------------------- arranging
+  /** Move list[i] by step (−1 or +1), save the section's new order, re-render. */
+  async function move(list, i, step) {
+    const j = i + step;
+    if (j < 0 || j >= list.length) return;
+    const ids = list.map((x) => x.id);
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    ids.forEach((id, k) => { items.find((x) => x.id === id).position = k + 1; });
+    items.sort((a, b) => a.position - b.position || a.id - b.id);
+    render();                                    // show it at once, then save
+    try {
+      items = await api("PUT", "/api/why/order", { ids });
+    } catch (e) {
+      alert(e.message);
+      await load();
+    }
+    render();
+  }
+
+  /** Two arrow buttons; "h" for photos (left/right), "v" for lists (up/down). */
+  function arrows(list, i, dir) {
+    const box = document.createElement("div");
+    box.className = "arrange " + dir;
+    const [back, fwd] = dir === "h" ? ["◀", "▶"] : ["▲", "▼"];
+    const [backLabel, fwdLabel] = dir === "h" ? ["Move left", "Move right"] : ["Move up", "Move down"];
+    box.innerHTML = `<button aria-label="${backLabel}" ${i === 0 ? "disabled" : ""}>${back}</button>` +
+      `<button aria-label="${fwdLabel}" ${i === list.length - 1 ? "disabled" : ""}>${fwd}</button>`;
+    const [b1, b2] = box.querySelectorAll("button");
+    b1.onclick = (e) => { e.stopPropagation(); move(list, i, -1); };
+    b2.onclick = (e) => { e.stopPropagation(); move(list, i, +1); };
+    return box;
+  }
+
+  function setArranging(on) {
+    arranging = on;
+    $("btn-why-arrange").textContent = on ? "Done" : "Arrange";
+    $("btn-why-arrange").setAttribute("aria-pressed", String(on));
+    $("btn-why-arrange").classList.toggle("on", on);
+    $("why-arrange-hint").hidden = !on;
+    $("view-why").classList.toggle("arranging", on);
+    render();
+  }
+
   function render() {
     const statements = items.filter((i) => i.kind === "statement");
     const photos = items.filter((i) => i.kind === "photo");
-    const goals = items.filter((i) => i.kind === "goal").sort((a, b) =>
-      a.done - b.done || (a.target_date || "9999").localeCompare(b.target_date || "9999"));
+    // Your order, with achieved goals after the open ones.
+    const goals = items.filter((i) => i.kind === "goal").sort((a, b) => a.done - b.done);
 
     $("why-empty").hidden = items.length > 0;
+    $("btn-why-arrange").hidden = items.length < 2 && !arranging;
 
     const st = $("why-statements");
     st.innerHTML = "";
@@ -57,7 +102,8 @@ const Why = (() => {
       const el = document.createElement("blockquote");
       el.className = "statement";
       el.innerHTML = `<p>${esc(s.title)}</p>${s.body ? `<footer>${esc(s.body)}</footer>` : ""}`;
-      el.onclick = () => editStatement(s);
+      el.onclick = () => { if (!arranging) editStatement(s); };
+      if (arranging && statements.length > 1) el.append(arrows(statements, statements.indexOf(s), "v"));
       st.append(el);
     }
 
@@ -68,8 +114,15 @@ const Why = (() => {
       el.className = "photo";
       el.innerHTML = `<img src="/uploads/${encodeURIComponent(p.image)}" alt="${esc(p.title || "")}" loading="lazy">` +
         (p.title ? `<span>${esc(p.title)}</span>` : "");
-      el.onclick = () => openPhoto(p);
-      ph.append(el);
+      el.onclick = () => { if (!arranging) openPhoto(p); };
+      if (arranging && photos.length > 1) {
+        const wrap = document.createElement("div");
+        wrap.className = "photo-wrap";
+        wrap.append(el, arrows(photos, photos.indexOf(p), "h"));
+        ph.append(wrap);
+      } else {
+        ph.append(el);
+      }
     }
 
     $("why-goals-card").hidden = !goals.length;
@@ -87,7 +140,12 @@ const Why = (() => {
         await api("PATCH", `/api/why/${g.id}`, { done: !g.done });
         await reload();
       };
-      li.onclick = () => editGoal(g);
+      li.onclick = () => { if (!arranging) editGoal(g); };
+      if (arranging && goals.length > 1) {
+        li.querySelector(".check").disabled = true;
+        li.classList.add("arr");
+        li.append(arrows(goals, goals.indexOf(g), "v"));
+      }
       ul.append(li);
     }
   }
@@ -163,6 +221,7 @@ const Why = (() => {
     $("btn-why-statement").onclick = () => editStatement();
     $("btn-why-photo").onclick = addPhoto;
     $("btn-why-goal").onclick = () => editGoal();
+    $("btn-why-arrange").onclick = () => setArranging(!arranging);
     $("photo-close").onclick = () => $("photo-dlg").close();
     $("photo-dlg").onclick = (e) => { if (e.target === $("photo-dlg")) $("photo-dlg").close(); };
     $("photo-delete").onclick = async () => {

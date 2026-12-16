@@ -35,7 +35,7 @@ def make_app(tmp_path, monkeypatch, request):
             monkeypatch.setenv(key, env.pop(key, ""))
         for key, value in env.items():
             monkeypatch.setenv(key, value)
-        for mod in ("app", "report"):
+        for mod in ("app", "report", "overview"):
             sys.modules.pop(mod, None)
         app = importlib.import_module("app")
         request.addfinalizer(app.pool.close)
@@ -129,6 +129,74 @@ def _seed(c):
 def _period():
     today = datetime.now(timezone.utc).date()
     return (today - timedelta(days=29)).isoformat(), today.isoformat()
+
+
+def test_why_order(client):
+    ids = [client.post("/api/why", json={"kind": "statement", "title": t}).json["id"] for t in "abc"]
+    goal = client.post("/api/why", json={"kind": "goal", "title": "g"}).json["id"]
+    titles = lambda: [i["title"] for i in client.get("/api/why").json if i["kind"] == "statement"]
+    assert titles() == ["a", "b", "c"]                       # new items go to the end
+    r = client.put("/api/why/order", json={"ids": [ids[2], ids[0], ids[1]]})
+    assert r.status_code == 200 and [i["title"] for i in r.json if i["kind"] == "statement"] == ["c", "a", "b"]
+    client.post("/api/why", json={"kind": "statement", "title": "d"})
+    assert titles() == ["c", "a", "b", "d"]
+    assert client.put("/api/why/order", json={"ids": [ids[0], goal]}).status_code == 400    # mixed kinds
+    assert client.put("/api/why/order", json={"ids": [ids[0], ids[0]]}).status_code == 400  # duplicates
+    assert client.put("/api/why/order", json={"ids": ["x"]}).status_code == 400
+    assert client.put("/api/why/order", json={}).status_code == 400
+
+
+def test_overview_api(client):
+    now = datetime.now(timezone.utc)
+    s = now - timedelta(hours=1, minutes=20)
+    client.post("/api/fasts", json={"start": iso(s - timedelta(hours=17)), "goal_hours": 16})
+    fid = client.get("/api/state").json["active"]["id"]
+    client.patch(f"/api/fasts/{fid}", json={"end": iso(s)})              # 17h, goal met: 17 + 10
+    client.post("/api/weights", json={"ts": iso(now - timedelta(minutes=5)), "weight": 250})
+    client.post("/api/exercises", json={"ts": iso(now - timedelta(minutes=2)), "kind": "walk", "duration_min": 32})
+    r = client.get("/api/overview?period=year&tz=UTC").json
+    c = r["current"]
+    # A fast that began last year still counts fully on the day it ended (Jan 1 edge aside).
+    if s.year == (s - timedelta(hours=17)).year:
+        assert c["fasted_hours"] == 17.0
+    assert c["points_by"] == {"fasting": 27, "weight": 5, "activity": 6}
+    assert c["points"] == 38 and c["fasts"] == 1 and c["goals_met"] == 1 and c["activity_minutes"] == 32
+    assert r["lifetime"] == {"points": 38, "level": 1, "level_points": 38, "level_size": 500}
+    assert r["streak"] == 1 and r["rules"] and r["weight_unit"] == "lb"
+    assert client.get("/api/overview?period=decade").status_code == 400
+
+
+def test_overview_logic():
+    import overview as ov
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("America/Denver")
+    now = datetime(2026, 3, 31, 18, 0, tzinfo=tz)                       # Tuesday
+    (lo, hi), (plo, phi) = ov.windows(now, tz, "week")
+    assert lo == datetime(2026, 3, 29, tzinfo=tz) and hi == now         # back to Sunday
+    assert plo == datetime(2026, 3, 22, tzinfo=tz) and phi == plo + (now - lo)
+    (lo, _), (plo, phi) = ov.windows(now, tz, "month")
+    assert plo == datetime(2026, 2, 1, tzinfo=tz) and phi == lo         # Feb is shorter: cut at March 1
+    (lo, _), (plo, _) = ov.windows(now, tz, "year")
+    assert lo.date().isoformat() == "2026-01-01" and plo.date().isoformat() == "2025-01-01"
+
+    def fast(start, hours, goal=16):
+        return {"start_utc": start, "end_utc": start + timedelta(hours=hours) if hours else None, "goal_hours": goal}
+    d = lambda day, h=20: datetime(2026, 3, day, h, tzinfo=tz)
+    fasts = [fast(d(26), 16), fast(d(27), 15), fast(d(28), 17), fast(d(29), 0)]   # ends 27, 28, 29; active
+    assert ov.fast_points(fasts[0]) == 26 and ov.fast_points(fasts[1]) == 15
+    assert ov.streak(fasts, now, tz) == 5                              # 27-29, plus 30 and today inside the active fast
+    assert ov.streak(fasts[:3], now, tz) == 0                          # nothing on the 30th or today: broken
+    assert ov.streak(fasts[:3], d(30, 9), tz) == 3                     # ...but alive until the 30th ends
+    # Extended fast: every whole day inside it counts.
+    assert ov.streak([fast(d(20), 96, 72)], datetime(2026, 3, 25, 9, tzinfo=tz), tz) == 4   # 21-24
+    assert ov.activity_points({"duration_min": 29}) == 5 and ov.activity_points({"duration_min": None}) == 5
+
+    w = lambda day, v: {"ts": d(day, 7), "weight": v}
+    weights = [w(20, 252), w(29, 251), w(30, 250.4), w(30, 250.0)]
+    c = ov.summarize([], weights, [], datetime(2026, 3, 29, tzinfo=tz), now, now, tz)
+    assert c["weight_change"] == -2.0 and c["weight_latest"] == 250.0 and c["weigh_ins"] == 2
+    c = ov.summarize([], [w(30, 250)], [], datetime(2026, 3, 29, tzinfo=tz), now, now, tz)
+    assert c["weight_change"] is None                                  # one weigh-in, nothing before
 
 
 def test_report_pdf(client):

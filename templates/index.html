@@ -14,6 +14,7 @@
 
 <nav class="tabs" id="tabs">
   <a href="#fast" data-view="fast"><span class="ico">◔</span>Fast</a>
+  <a href="#overview" data-view="overview"><span class="ico">★</span>Overview</a>
   <a href="#calendar" data-view="calendar"><span class="ico">▦</span>Calendar</a>
   <a href="#weight" data-view="weight"><span class="ico">⚖</span>Weight</a>
   <a href="#activity" data-view="activity"><span class="ico">↗</span>Activity</a>
@@ -57,6 +58,37 @@
         <p class="fit" id="fit" hidden></p>
         <button class="small" id="btn-edit">Edit fast</button>
       </div>
+    </div>
+  </section>
+
+  <!-- ======================= OVERVIEW ======================= -->
+  <section class="view" id="view-overview" hidden>
+    <div class="view-head">
+      <h1>Overview</h1>
+      <div class="seg" id="ov-period">
+        <button data-p="week" class="on">Week</button><button data-p="month">Month</button><button data-p="year">Year</button>
+      </div>
+    </div>
+
+    <div class="card ov-points">
+      <div class="ov-label" id="ov-points-label">Points this week</div>
+      <div class="hero-num" id="ov-points">—</div>
+      <div class="ov-delta" id="ov-points-delta">&nbsp;</div>
+      <div class="ov-split" id="ov-split"></div>
+      <div class="ov-level">
+        <div class="ov-level-row"><b id="ov-level">Level 1</b><span class="muted" id="ov-level-next"></span></div>
+        <div class="meter"><i id="ov-level-bar"></i></div>
+        <div class="ov-level-row muted small-text"><span id="ov-lifetime"></span><span id="ov-streak"></span></div>
+      </div>
+    </div>
+
+    <div class="tiles" id="ov-tiles"></div>
+
+    <div class="card">
+      <button class="disclosure ov-rules-toggle" id="ov-rules-toggle" aria-expanded="false" aria-controls="ov-rules">
+        How points work <span class="chev">▾</span>
+      </button>
+      <ul class="ov-rules" id="ov-rules" hidden></ul>
     </div>
   </section>
 
@@ -152,8 +184,13 @@
         <button class="small" id="btn-why-statement">+ Statement</button>
         <button class="small" id="btn-why-photo">+ Photo</button>
         <button class="small" id="btn-why-goal">+ Goal</button>
+        <button class="small" id="btn-why-arrange" aria-pressed="false">Arrange</button>
       </div>
     </div>
+    <p class="arrange-hint muted small-text" id="why-arrange-hint" hidden>
+      Use the arrows to move items. Statements and goals go up and down; photos go left and right.
+      Tap Done when finished.
+    </p>
     <div id="why-statements" class="statements"></div>
     <div id="why-photos" class="photos"></div>
     <div class="card" id="why-goals-card">
@@ -274,6 +311,7 @@
 <script src="{{ url_for('static', filename='js/activity.js') }}"></script>
 <script src="{{ url_for('static', filename='js/why.js') }}"></script>
 <script src="{{ url_for('static', filename='js/report.js') }}"></script>
+<script src="{{ url_for('static', filename='js/overview.js') }}"></script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
